@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>eKard Savings — Admin Dashboard</title>
+  <meta name="robots" content="noindex, nofollow" />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#146E7C',
+              tealDark: '#0D4C56',
+              tealLight: '#E8F3F5',
+              yellow: '#F7C852',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-full antialiased">
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-xl bg-brand-teal mx-auto flex items-center justify-center font-display font-bold text-brand-yellow text-2xl shadow-lg">
+          e
+        </div>
+        <h1 class="font-display text-xl font-bold text-white">eKard Godmode</h1>
+        <p class="text-xs text-slate-400">Authorized admin access only (Supabase Auth)</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="admin-email" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Admin Email</label>
+          <input id="admin-email" type="email" required placeholder="you@email.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-brand-yellow outline-none" />
+        </div>
+        <div>
+          <label for="admin-password" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Password</label>
+          <input id="admin-password" type="password" required placeholder="Enter your long password"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-brand-yellow outline-none" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400 font-medium"></p>
+        <button type="submit" id="login-btn"
+          class="w-full bg-brand-teal hover:bg-brand-tealDark text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-lock"></i> Unlock Dashboard
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a href="index.html" class="text-xs text-slate-500 hover:text-slate-300">&larr; Back to eKard Home</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="dashboard-app" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-brand-teal flex items-center justify-center font-display font-bold text-brand-yellow text-lg">e</span>
+          <div>
+            <h1 class="font-display font-bold text-sm sm:text-base leading-tight text-white">eKard Godmode</h1>
+            <p id="admin-email-label" class="text-[11px] text-slate-400 leading-tight"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="refresh-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-right"></i> <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button id="logout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Lock</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto w-full px-4 py-5 space-y-5 pb-16">
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Shoppers</p>
+          <p id="stat-shoppers" class="font-display text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Partner Shops</p>
+          <p id="stat-shops" class="font-display text-2xl font-bold text-brand-yellow mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Transactions</p>
+          <p id="stat-txns" class="font-display text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Spend Logged</p>
+          <p id="stat-spend" class="font-display text-2xl font-bold text-emerald-400 mt-1">R0</p>
+        </div>
+      </div>
+
+      <!-- Tabs & Global Search -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl overflow-x-auto">
+          <button data-tab="shoppers" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand-teal text-white whitespace-nowrap">Shoppers</button>
+          <button data-tab="shops" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white whitespace-nowrap">Shops</button>
+          <button data-tab="transactions" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white whitespace-nowrap">Transactions</button>
+          <button data-tab="insights" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white whitespace-nowrap">Top Spenders</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 sm:w-64">
+            <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" placeholder="Search A01, S1-KORS, name, phone..."
+              class="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:border-brand-yellow outline-none" />
+          </div>
+          <button id="export-csv-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-brand-yellow whitespace-nowrap">
+            <i class="fa-solid fa-download mr-1"></i> CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB: SHOPPERS -->
+      <section id="panel-shoppers" class="tab-panel bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Card</th>
+                <th class="px-4 py-3">Name &amp; WhatsApp</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">W/App Card</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="shoppers-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: SHOPS -->
+      <section id="panel-shops" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Shop Code</th>
+                <th class="px-4 py-3">Business &amp; Owner</th>
+                <th class="px-4 py-3">Category / Suburb</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="shops-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: TRANSACTIONS -->
+      <section id="panel-transactions" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Shop</th>
+                <th class="px-4 py-3">Card</th>
+                <th class="px-4 py-3">Category</th>
+                <th class="px-4 py-3 text-right">Amount</th>
+                <th class="px-4 py-3 text-right">Delete</th>
+              </tr>
+            </thead>
+            <tbody id="txns-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: TOP SPENDERS BY SHOP -->
+      <section id="panel-insights" class="tab-panel hidden space-y-3">
+        <p class="text-xs text-slate-400">Copy a shop's top 3 spenders and paste straight into WhatsApp on Tuesdays.</p>
+        <div id="insights-grid" class="grid sm:grid-cols-2 gap-3"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Replace with your Supabase Project URL and Publishable/Anon Key
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let activeTab = 'shoppers';
+    let state = { shoppers: [], shops: [], transactions: [] };
+
+    const loginScreen = document.getElementById('login-screen');
+    const dashboardApp = document.getElementById('dashboard-app');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const searchInput = document.getElementById('search-input');
+
+    // Check existing admin session on load
+    document.addEventListener('DOMContentLoaded', async () => {
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (session) {
+        showDashboard(session.user.email);
+      }
+    });
+
+    // Sign in with Supabase Auth
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+      const email = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+      const btn = document.getElementById('login-btn');
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Checking...`;
+
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-lock"></i> Unlock Dashboard`;
+
+      if (error) {
+        loginError.textContent = error.message || 'Invalid credentials.';
+        loginError.classList.remove('hidden');
+        return;
+      }
+      showDashboard(data.user.email);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await sbClient.auth.signOut();
+      dashboardApp.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', loadAllData);
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand-teal text-white whitespace-nowrap'
+            : 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white whitespace-nowrap';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`panel-${activeTab}`).classList.remove('hidden');
+      });
+    });
+
+    searchInput.addEventListener('input', renderAll);
+
+    async function showDashboard(email) {
+      loginScreen.classList.add('hidden');
+      dashboardApp.classList.remove('hidden');
+      document.getElementById('admin-email-label').textContent = email;
+      await loadAllData();
+    }
+
+    async function loadAllData() {
+      const [shoppersRes, shopsRes, txnsRes] = await Promise.all([
+        sbClient.from('shoppers').select('*').order('created_at', { ascending: false }),
+        sbClient.from('shops').select('*').order('created_at', { ascending: false }),
+        sbClient.from('transactions').select('*').order('created_at', { ascending: false })
+      ]);
+
+      state.shoppers = shoppersRes.data || [];
+      state.shops = shopsRes.data || [];
+      state.transactions = txnsRes.data || [];
+      renderAll();
+    }
+
+    function statusBadge(status) {
+      if (status === 'blocked') return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      if (status === 'flagged') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    }
+
+    function renderAll() {
+      const q = searchInput.value.trim().toLowerCase();
+
+      // KPIs
+      const totalSpend = state.transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      document.getElementById('stat-shoppers').textContent = state.shoppers.length;
+      document.getElementById('stat-shops').textContent = state.shops.length;
+      document.getElementById('stat-txns').textContent = state.transactions.length;
+      document.getElementById('stat-spend').textContent = `R${totalSpend.toFixed(0)}`;
+
+      // Shoppers Table
+      const filteredShoppers = state.shoppers.filter(s =>
+        `${s.card_code} ${s.full_name} ${s.whatsapp} ${s.status}`.toLowerCase().includes(q)
+      );
+      document.getElementById('shoppers-tbody').innerHTML = filteredShoppers.map(s => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-display font-bold text-brand-yellow text-sm">${s.card_code}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-white">${s.full_name}</div>
+            <div class="text-slate-400 text-[11px]">${s.whatsapp}</div>
+          </td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase ${statusBadge(s.status)}">${s.status}</span>
+          </td>
+          <td class="px-4 py-3">
+            <button onclick="toggleCardSent('${s.id}', ${!s.card_sent_wapp})" class="text-[11px] font-medium px-2 py-1 rounded-lg border ${s.card_sent_wapp ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10' : 'border-slate-700 text-slate-400 hover:text-white'}">
+              ${s.card_sent_wapp ? 'Sent ✓' : 'Mark Sent'}
+            </button>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <a href="https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Hi ${s.full_name}! Your eKard Savings code is ${s.card_code}. Show it at partner shops to save: https://www.ekard.shop/`)}" target="_blank" rel="noopener"
+              class="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30" title="Message on WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
+            </a>
+            <button onclick="setStatus('shoppers', '${s.id}', '${s.status === 'flagged' ? 'active' : 'flagged'}')" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300" title="Flag / Unflag">
+              <i class="fa-solid fa-flag"></i>
+            </button>
+            <button onclick="setStatus('shoppers', '${s.id}', '${s.status === 'blocked' ? 'active' : 'blocked'}')" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300" title="Block / Unblock">
+              <i class="fa-solid fa-ban"></i>
+            </button>
+            <button onclick="deleteRow('shoppers', '${s.id}', '${s.card_code}')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No shoppers found.</td></tr>`;
+
+      // Shops Table
+      const filteredShops = state.shops.filter(s =>
+        `${s.shop_code} ${s.name} ${s.owner_name} ${s.suburb_code} ${s.category}`.toLowerCase().includes(q)
+      );
+      document.getElementById('shops-tbody').innerHTML = filteredShops.map(s => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-display font-bold text-brand-yellow text-sm">${s.shop_code}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-white">${s.name}</div>
+            <div class="text-slate-400 text-[11px]">${s.owner_name} &bull; ${s.whatsapp}</div>
+          </td>
+          <td class="px-4 py-3 text-slate-300">${s.category} <span class="text-slate-500">(${s.suburb_code})</span></td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase ${statusBadge(s.status)}">${s.status}</span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <a href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener" class="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-300">
+              <i class="fa-brands fa-whatsapp"></i>
+            </a>
+            <button onclick="setStatus('shops', '${s.id}', '${s.status === 'blocked' ? 'active' : 'blocked'}')" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300" title="Block / Unblock">
+              <i class="fa-solid fa-ban"></i>
+            </button>
+            <button onclick="deleteRow('shops', '${s.id}', '${s.shop_code}')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No shops registered yet.</td></tr>`;
+
+      // Transactions Table
+      const filteredTxns = state.transactions.filter(t =>
+        `${t.shop_code} ${t.card_code} ${t.category} ${t.amount}`.toLowerCase().includes(q)
+      );
+      document.getElementById('txns-tbody').innerHTML = filteredTxns.map(t => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 text-slate-400">${new Date(t.created_at).toLocaleDateString('en-ZA')}</td>
+          <td class="px-4 py-3 font-semibold text-white">${t.shop_code}</td>
+          <td class="px-4 py-3 font-bold text-brand-yellow">${t.card_code}</td>
+          <td class="px-4 py-3 text-slate-300">${t.category}</td>
+          <td class="px-4 py-3 text-right font-semibold text-emerald-400">R${Number(t.amount).toFixed(2)}</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="deleteRow('transactions', '${t.id}', 'R${t.amount}')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No transactions logged yet.</td></tr>`;
+
+      // Top 3 Spenders by Shop
+      const grouped = {};
+      state.transactions.forEach(t => {
+        if (!grouped[t.shop_code]) grouped[t.shop_code] = {};
+        grouped[t.shop_code][t.card_code] = (grouped[t.shop_code][t.card_code] || 0) + Number(t.amount || 0);
+      });
+      const insightsEntries = Object.entries(grouped);
+      document.getElementById('insights-grid').innerHTML = insightsEntries.map(([shopCode, cards]) => {
+        const top3 = Object.entries(cards).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const msg = `Hi ${shopCode}! Your top eKard spenders so far: ${top3.map(([c, amt]) => `${c} (R${amt.toFixed(0)})`).join(', ')}. Consider giving them a quick perk!`;
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-brand-yellow">${shopCode}</h3>
+              <button onclick="copyText('${msg.replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-brand-teal/30 text-teal-200 hover:bg-brand-teal/50">
+                <i class="fa-regular fa-copy mr-1"></i> Copy W/App Msg
+              </button>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              ${top3.map(([code, amt], i) => `
+                <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-lg">
+                  <span><strong class="text-slate-400 mr-2">#${i + 1}</strong> <span class="font-bold text-white">${code}</span></span>
+                  <span class="font-semibold text-emerald-400">R${amt.toFixed(2)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500">Top spenders will appear here once shops start logging transactions.</div>`;
+    }
+
+    window.setStatus = async (table, id, newStatus) => {
+      const { error } = await sbClient.from(table).update({ status: newStatus }).eq('id', id);
+      if (error) return alert(error.message);
+      await loadAllData();
+    };
+
+    window.toggleCardSent = async (id, sent) => {
+      const { error } = await sbClient.from('shoppers').update({ card_sent_wapp: sent }).eq('id', id);
+      if (error) return alert(error.message);
+      await loadAllData();
+    };
+
+    window.deleteRow = async (table, id, label) => {
+      if (!confirm(`Delete ${label} from ${table}? This cannot be undone.`)) return;
+      const { error } = await sbClient.from(table).delete().eq('id', id);
+      if (error) return alert(error.message);
+      await loadAllData();
+    };
+
+    window.copyText = (txt) => {
+      navigator.clipboard.writeText(txt).then(() => alert('Copied! Ready to paste into WhatsApp.'));
+    };
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const rows = activeTab === 'insights' ? state.transactions : (state[activeTab] || []);
+      if (!rows.length) return alert('Nothing to export.');
+      const headers = Object.keys(rows[0]);
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => JSON.stringify(r[h] ?? '')).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ekard-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
