@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My eKard — Digital Card &amp; Savings Portal</title>
+  <meta name="description" content="Get or view your digital eKard Savings card, check local specials, and save money every day." />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#146E7C',
+              tealDark: '#0D4C56',
+              tealLight: '#E8F3F5',
+              yellow: '#F7C852',
+              yellowDark: '#D9A424',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-full flex flex-col antialiased">
+
+  <!-- Top Brand Navigation -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-2">
+      <span class="w-8 h-8 rounded-lg bg-brand-teal flex items-center justify-center font-display font-bold text-brand-yellow text-lg">
+        e
+      </span>
+      <span class="font-display font-bold text-lg tracking-tight text-slate-900">
+        eKard <span class="text-brand-teal">Savings</span>
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <span id="header-status" class="hidden text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200/60 items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Active
+      </span>
+      <button id="switch-user-btn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg border border-slate-200">
+        Switch / Sign In
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-md mx-auto w-full px-4 py-6 space-y-6 pb-24">
+
+    <!-- Notice Banner (e.g., signed back into existing card) -->
+    <div id="info-banner" class="hidden rounded-xl bg-brand-tealLight border border-brand-teal/25 px-4 py-3 text-xs text-brand-tealDark font-medium"></div>
+
+    <!-- CONTAINER A: CREATE OR SIGN IN TO CARD -->
+    <section id="registration-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <div class="space-y-1.5">
+        <h1 class="font-display text-2xl font-bold text-slate-900">Get Your Digital eKard</h1>
+        <p class="text-sm text-slate-500">
+          New here? Get your card number in seconds. Already registered? Enter your WhatsApp number to sign right back into your card.
+        </p>
+      </div>
+
+      <form id="reg-form" class="space-y-4">
+        <div>
+          <label for="full_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Your Full Name
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+              <i class="fa-regular fa-user"></i>
+            </span>
+            <input
+              type="text"
+              id="full_name"
+              required
+              placeholder="e.g. Thalente"
+              class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none transition text-sm text-slate-900"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="whatsapp_number" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            WhatsApp Mobile Number
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-emerald-600 text-lg">
+              <i class="fa-brands fa-whatsapp"></i>
+            </span>
+            <input
+              type="tel"
+              id="whatsapp_number"
+              required
+              placeholder="e.g. 078 982 6060"
+              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none transition text-sm text-slate-900"
+            />
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">
+            One card per WhatsApp number. Re-entering an existing number signs you back into your profile.
+          </p>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="accept_terms" required checked class="mt-0.5 rounded border-slate-300 text-brand-teal focus:ring-brand-teal" />
+          <span class="text-xs text-slate-600 leading-normal">
+            I acknowledge that eKard Savings (by Beyondscore) records my visits and spend at partner shops for discounts and perks, and may share anonymised, combined insights with partners. See our
+            <a href="privacy-policy.html" target="_blank" class="text-brand-teal underline font-medium">privacy notice</a>.
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          id="submit-btn"
+          class="w-full bg-brand-teal hover:bg-brand-tealDark text-white font-semibold py-3.5 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-id-card"></i> Continue to My eKard
+        </button>
+      </form>
+    </section>
+
+    <!-- CONTAINER B: ACTIVE CARD & SHOPPER HUB -->
+    <section id="card-section" class="hidden space-y-6">
+
+      <!-- Card Visual -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span id="shopper-greeting">Your eKard</span>
+          </span>
+          <span id="card-badge-code" class="text-xs font-bold text-brand-teal bg-brand-tealLight px-2.5 py-1 rounded-full">
+            A01
+          </span>
+        </div>
+
+        <!-- Canvas renders blank GitHub card image + sunbeam yellow card code -->
+        <div class="relative w-full aspect-[1/1] bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+          <canvas id="cardCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- User-triggered Save & WhatsApp Share buttons -->
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            id="download-card-btn"
+            type="button"
+            class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-semibold py-2.5 px-3 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <i class="fa-solid fa-download text-brand-teal"></i> Save Card Image
+          </button>
+          <button
+            id="share-card-btn"
+            type="button"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-3 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <i class="fa-brands fa-whatsapp"></i> Send to WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <!-- Counter Instruction -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-store"></i>
+        </div>
+        <div class="text-xs text-amber-900">
+          <p class="font-semibold">At the till:</p>
+          <p>Show or say your card number <strong id="card-instruct-code" class="text-sm font-extrabold text-amber-950">A01</strong> before you pay to get your eKard price.</p>
+        </div>
+      </div>
+
+      <!-- Marketplace: Airtime & Data -->
+      <div id="tab-topup" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-slate-900 text-base">eKard Marketplace</h2>
+          <span class="text-[10px] bg-brand-tealLight text-brand-teal font-bold px-2 py-0.5 rounded-full uppercase">Airtime &amp; Data</span>
+        </div>
+        <p class="text-xs text-slate-500">Top up airtime or data bundles straight from your profile.</p>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <a
+            href="https://wa.me/27789826060?text=Hi%20eKard%2C%20I%20want%20to%20buy%20Airtime%20for%20card%20code%20"
+            id="buy-airtime-link"
+            target="_blank"
+            rel="noopener"
+            class="p-3 border border-slate-200 rounded-xl bg-slate-50 hover:border-brand-teal transition flex flex-col items-center text-center space-y-1"
+          >
+            <span class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-phone"></i>
+            </span>
+            <span class="text-xs font-semibold text-slate-800">Buy Airtime</span>
+            <span class="text-[10px] text-slate-400">Quick WhatsApp order</span>
+          </a>
+          <a
+            href="https://wa.me/27789826060?text=Hi%20eKard%2C%20I%20want%20to%20buy%20Data%20for%20card%20code%20"
+            id="buy-data-link"
+            target="_blank"
+            rel="noopener"
+            class="p-3 border border-slate-200 rounded-xl bg-slate-50 hover:border-brand-teal transition flex flex-col items-center text-center space-y-1"
+          >
+            <span class="w-8 h-8 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-wifi"></i>
+            </span>
+            <span class="text-xs font-semibold text-slate-800">Buy Data</span>
+            <span class="text-[10px] text-slate-400">Daily &amp; monthly deals</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Active Shop Specials -->
+      <div id="tab-shops" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <h2 class="font-display font-bold text-slate-900 text-base">Partner Shop Specials</h2>
+        <div class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div>
+              <p class="font-semibold text-slate-900">Korsten Partner Shop (S1-KORS)</p>
+              <p class="text-slate-400 text-[11px]">Everyday groceries &amp; cold drinks</p>
+            </div>
+            <span class="font-bold text-brand-teal bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">R2–R4 OFF</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav id="mobile-nav" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-around shadow-lg">
+    <a href="#card-section" class="flex flex-col items-center gap-0.5 text-brand-teal font-semibold text-xs">
+      <i class="fa-solid fa-id-card text-lg"></i>
+      <span>My Card</span>
+    </a>
+    <a href="#tab-shops" class="flex flex-col items-center gap-0.5 text-slate-500 hover:text-brand-teal text-xs">
+      <i class="fa-solid fa-store text-lg"></i>
+      <span>Shops</span>
+    </a>
+    <a href="#tab-topup" class="flex flex-col items-center gap-0.5 text-slate-500 hover:text-brand-teal text-xs">
+      <i class="fa-solid fa-bolt text-lg"></i>
+      <span>Airtime &amp; Data</span>
+    </a>
+  </nav>
+
+  <script>
+    // 1. Replace with your Supabase Project URL and Publishable/Anon Key
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+    const BLANK_CARD_IMAGE_URL = "card-blank.png"; // Update if stored in a subfolder on GitHub
+
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const regForm = document.getElementById('reg-form');
+    const registrationSection = document.getElementById('registration-section');
+    const cardSection = document.getElementById('card-section');
+    const mobileNav = document.getElementById('mobile-nav');
+    const headerStatus = document.getElementById('header-status');
+    const switchUserBtn = document.getElementById('switch-user-btn');
+    const infoBanner = document.getElementById('info-banner');
+
+    const cardBadgeCode = document.getElementById('card-badge-code');
+    const cardInstructCode = document.getElementById('card-instruct-code');
+    const shopperGreeting = document.getElementById('shopper-greeting');
+    const cardCanvas = document.getElementById('cardCanvas');
+    const downloadBtn = document.getElementById('download-card-btn');
+    const shareBtn = document.getElementById('share-card-btn');
+    const buyAirtimeLink = document.getElementById('buy-airtime-link');
+    const buyDataLink = document.getElementById('buy-data-link');
+
+    // Auto-sign-in if already saved on this device
+    document.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('ekard_shopper_session');
+      if (saved) {
+        try {
+          const user = JSON.parse(saved);
+          openDashboard(user, false);
+        } catch (_) {
+          localStorage.removeItem('ekard_shopper_session');
+        }
+      }
+    });
+
+    // Allow switching accounts or testing another number
+    switchUserBtn.addEventListener('click', () => {
+      localStorage.removeItem('ekard_shopper_session');
+      cardSection.classList.add('hidden');
+      mobileNav.classList.add('hidden');
+      headerStatus.classList.add('hidden');
+      switchUserBtn.classList.add('hidden');
+      infoBanner.classList.add('hidden');
+      registrationSection.classList.remove('hidden');
+    });
+
+    // Register new card OR sign right into existing card for that WhatsApp number
+    regForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submit-btn');
+      const fullName = document.getElementById('full_name').value.trim();
+      const whatsapp = document.getElementById('whatsapp_number').value.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Checking Profile...`;
+
+      try {
+        const { data, error } = await sbClient.rpc('register_or_login_shopper', {
+          p_full_name: fullName,
+          p_whatsapp: whatsapp
+        });
+
+        if (error) {
+          alert(error.message || 'Could not process your request.');
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<i class="fa-solid fa-id-card"></i> Continue to My eKard`;
+          return;
+        }
+
+        const profile = Array.isArray(data) ? data[0] : data;
+        localStorage.setItem('ekard_shopper_session', JSON.stringify(profile));
+        openDashboard(profile, Boolean(profile.already_existed));
+      } catch (err) {
+        console.error(err);
+        alert('Network error. Please check your connection and try again.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i class="fa-solid fa-id-card"></i> Continue to My eKard`;
+      }
+    });
+
+    // Render blank GitHub card image and stamp the assigned card code
+    function renderCardWithCode(cardCode) {
+      const ctx = cardCanvas.getContext('2d');
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+
+      img.onload = () => {
+        cardCanvas.width = img.naturalWidth || 1024;
+        cardCanvas.height = img.naturalHeight || 1024;
+        ctx.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
+        ctx.drawImage(img, 0, 0, cardCanvas.width, cardCanvas.height);
+
+        // Stamp big bold sunbeam yellow card number over the card center
+        const fontSize = Math.round(cardCanvas.width * 0.145);
+        ctx.save();
+        ctx.font = `800 ${fontSize}px "Outfit", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F7C852';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = Math.round(cardCanvas.width * 0.015);
+        ctx.shadowOffsetY = Math.round(cardCanvas.width * 0.008);
+
+        // Centered slightly above the "LOYALTY | REWARDS | SAVINGS" line
+        const centerX = cardCanvas.width * 0.5;
+        const centerY = cardCanvas.height * 0.52;
+        ctx.fillText(cardCode, centerX, centerY);
+        ctx.restore();
+      };
+
+      img.onerror = () => {
+        // Fallback teal card if blank image hasn't loaded yet
+        cardCanvas.width = 900;
+        cardCanvas.height = 900;
+        ctx.fillStyle = '#146E7C';
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.fillStyle = '#F7C852';
+        ctx.font = '800 130px "Outfit", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cardCode, 450, 450);
+      };
+
+      img.src = BLANK_CARD_IMAGE_URL;
+    }
+
+    function openDashboard(profile, wasExisting) {
+      registrationSection.classList.add('hidden');
+      cardSection.classList.remove('hidden');
+      mobileNav.classList.remove('hidden');
+      headerStatus.classList.remove('hidden');
+      switchUserBtn.classList.remove('hidden');
+
+      if (wasExisting) {
+        infoBanner.textContent = `Welcome back, ${profile.full_name} — signed in to your existing eKard (${profile.card_code}).`;
+        infoBanner.classList.remove('hidden');
+      } else {
+        infoBanner.classList.add('hidden');
+      }
+
+      shopperGreeting.textContent = `${profile.full_name}'s eKard`;
+      cardBadgeCode.textContent = profile.card_code;
+      cardInstructCode.textContent = profile.card_code;
+
+      buyAirtimeLink.href = `https://wa.me/27789826060?text=${encodeURIComponent(`Hi eKard, I want to buy Airtime for card ${profile.card_code}`)}`;
+      buyDataLink.href = `https://wa.me/27789826060?text=${encodeURIComponent(`Hi eKard, I want to buy Data for card ${profile.card_code}`)}`;
+
+      renderCardWithCode(profile.card_code);
+
+      // Explicit tap to save card image
+      downloadBtn.onclick = () => {
+        const link = document.createElement('a');
+        link.download = `eKard-${profile.card_code}.png`;
+        link.href = cardCanvas.toDataURL('image/png');
+        link.click();
+      };
+
+      // Explicit tap to share card image on WhatsApp
+      shareBtn.onclick = async () => {
+        const dataUrl = cardCanvas.toDataURL('image/png');
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], `eKard-${profile.card_code}.png`, { type: 'image/png' });
+        const msg = `My eKard Savings code is ${profile.card_code}. Show it at partner shops to save: https://www.ekard.shop/`;
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `eKard Savings ${profile.card_code}`,
+              text: msg
+            });
+            return;
+          } catch (_) {
+            // Fall through to WhatsApp link
+          }
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      };
+    }
+  </script>
+</body>
+</html>
