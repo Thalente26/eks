@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>eKard Merchant Terminal — Partner Shop Portal</title>
+  <meta name="description" content="Register your shop or run fast till transactions with eKard Savings." />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#146E7C',
+              tealDark: '#0D4C56',
+              tealLight: '#E8F3F5',
+              yellow: '#F7C852',
+              yellowDark: '#D9A424',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-full flex flex-col antialiased">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+    <a href="index.html" class="flex items-center gap-2 shrink-0">
+      <span class="w-8 h-8 rounded-lg bg-brand-teal flex items-center justify-center font-display font-bold text-brand-yellow text-lg">e</span>
+      <span class="font-display font-bold text-base sm:text-lg tracking-tight text-slate-900">
+        eKard <span class="text-brand-teal">Merchant</span>
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <span id="shop-code-pill" class="hidden text-xs font-display font-bold bg-brand-tealLight text-brand-tealDark px-2.5 py-1 rounded-full border border-brand-teal/20">
+        S1-KORS
+      </span>
+      <a
+        href="https://wa.me/27789826060?text=Hi%20eKard%20Support%2C%20I%20need%20help%20with%20my%20shop%20terminal."
+        target="_blank"
+        rel="noopener"
+        class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1"
+      >
+        <i class="fa-brands fa-whatsapp"></i> <span class="hidden sm:inline">Support</span>
+      </a>
+      <button id="switch-shop-btn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg border border-slate-200">
+        Switch Shop
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-md mx-auto w-full px-4 py-5 space-y-5 pb-12">
+
+    <!-- VIEW 1: SHOP REGISTRATION / SIGN IN -->
+    <section id="shop-auth-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <div class="space-y-1">
+        <h1 class="font-display text-2xl font-bold text-slate-900">Partner Shop Setup</h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Register to get your shop code (like <strong class="text-slate-700">S1-KORS</strong>) or sign back in with your shop details and PIN.
+        </p>
+      </div>
+
+      <form id="shop-reg-form" class="space-y-3.5">
+        <div>
+          <label for="shop_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Shop / Business Name</label>
+          <input id="shop_name" type="text" required placeholder="e.g. Korsten Corner Store"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="suburb_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Suburb / Area</label>
+            <input id="suburb_name" type="text" required placeholder="e.g. Korsten"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+          </div>
+          <div>
+            <label for="shop_pin" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Shop PIN (4+ digits)</label>
+            <input id="shop_pin" type="password" inputmode="numeric" minlength="4" required placeholder="e.g. 1234"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+          </div>
+        </div>
+
+        <!-- Category: Quick Picks + Custom Typed Option -->
+        <div>
+          <label for="shop_category" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            Business Category (Pick or Type Your Own)
+          </label>
+          <div class="flex flex-wrap gap-1.5 mb-2" id="shop-cat-chips">
+            <button type="button" data-cat="Spaza" class="shop-cat-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-tealLight hover:text-brand-tealDark">Spaza</button>
+            <button type="button" data-cat="Retail" class="shop-cat-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-tealLight hover:text-brand-tealDark">Retail</button>
+            <button type="button" data-cat="Barber" class="shop-cat-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-tealLight hover:text-brand-tealDark">Barber</button>
+            <button type="button" data-cat="Salon" class="shop-cat-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-tealLight hover:text-brand-tealDark">Salon</button>
+            <button type="button" data-cat="Takeaways" class="shop-cat-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-tealLight hover:text-brand-tealDark">Takeaways</button>
+          </div>
+          <input id="shop_category" type="text" required placeholder="Type category if not listed (e.g. Butchery, Bakery, Hardware...)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="owner_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Owner / Manager</label>
+            <input id="owner_name" type="text" required placeholder="Full name"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+          </div>
+          <div>
+            <label for="shop_whatsapp" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Shop WhatsApp</label>
+            <input id="shop_whatsapp" type="tel" required placeholder="078 000 0000"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="shop_address" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Street Address</label>
+          <input id="shop_address" type="text" required placeholder="e.g. 14 Durban Road, Korsten"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 outline-none" />
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="shop_terms" required checked class="mt-0.5 rounded border-slate-300 text-brand-teal focus:ring-brand-teal" />
+          <span class="text-xs text-slate-600 leading-normal">
+            I acknowledge that eKard Savings (by Beyondscore) logs eKard transactions for this shop, and anonymised, combined insights may be shared with partners. See our
+            <a href="privacy-policy.html" target="_blank" class="text-brand-teal underline font-medium">privacy notice</a>.
+          </span>
+        </label>
+
+        <button type="submit" id="shop-submit-btn"
+          class="w-full bg-brand-teal hover:bg-brand-tealDark text-white font-semibold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-store"></i> Activate Shop Terminal
+        </button>
+      </form>
+    </section>
+
+    <!-- VIEW 2: ACTIVE MERCHANT TERMINAL (3 TOGGLEABLE TABS) -->
+    <section id="merchant-terminal" class="hidden space-y-4">
+
+      <!-- Shop Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="active-shop-code" class="font-display font-extrabold text-base text-brand-tealDark bg-brand-tealLight px-2.5 py-0.5 rounded-lg">S1-KORS</span>
+            <h1 id="active-shop-name" class="font-display font-bold text-sm sm:text-base text-slate-900">Shop Name</h1>
+          </div>
+          <p id="active-shop-meta" class="text-xs text-slate-500 mt-0.5">Category &bull; Suburb</p>
+        </div>
+        <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          Till Ready
+        </span>
+      </div>
+
+      <!-- Toast / Status Banner (e.g. "Shopper: A02 created" or "Sale recorded") -->
+      <div id="terminal-toast" class="hidden rounded-xl px-4 py-3 text-xs font-semibold border"></div>
+
+      <!-- 3 Toggleable Mode Buttons: 3.1 Transaction | 3.2 Register User | 3.3 Redeem (Greyed Out) -->
+      <div class="grid grid-cols-3 gap-2 bg-slate-200/70 p-1.5 rounded-2xl">
+        <button id="mode-btn-tx" type="button"
+          class="py-2.5 px-2 rounded-xl text-xs font-bold bg-brand-teal text-white shadow-sm flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cash-register"></i> Transaction
+        </button>
+        <button id="mode-btn-reg" type="button"
+          class="py-2.5 px-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white/60 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-user-plus"></i> Register User
+        </button>
+        <button id="mode-btn-redeem" type="button" disabled aria-disabled="true"
+          class="py-2.5 px-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-400 cursor-not-allowed opacity-60 flex items-center justify-center gap-1"
+          title="Redeem tab coming in next phase">
+          <i class="fa-solid fa-gift"></i> Redeem <span class="text-[10px]">(Soon)</span>
+        </button>
+      </div>
+
+      <!-- CONTAINER 3.1: TRANSACTION -->
+      <div id="container-tx" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Shop: <strong id="tx-shop-label" class="text-slate-800">S1-KORS</strong></span>
+          <span>Prefilled &amp; Fast</span>
+        </div>
+
+        <form id="tx-form" class="space-y-4">
+          <!-- Card Number + Live Redeemable Balance Alert -->
+          <div>
+            <label for="tx_card_code" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Shopper Card Number
+            </label>
+            <input id="tx_card_code" type="text" required autocomplete="off" placeholder="e.g. A01"
+              class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-brand-teal outline-none font-display font-extrabold text-xl uppercase tracking-wider text-slate-900" />
+
+            <!-- Live Shopper & Redeemable Balance Alert Box -->
+            <div id="card-lookup-box" class="hidden mt-2 p-3 rounded-xl border text-xs"></div>
+          </div>
+
+          <!-- Amount Bought -->
+          <div>
+            <label for="tx_amount" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Amount Bought (R)
+            </label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-display font-bold text-slate-500 text-base">R</span>
+              <input id="tx_amount" type="number" step="0.01" min="0.01" required placeholder="26"
+                class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 focus:border-brand-teal outline-none font-display font-bold text-lg text-slate-900" />
+            </div>
+          </div>
+
+          <!-- Purchase Category (Quick Pills + Custom Input) -->
+          <div>
+            <label for="tx_category" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Category Bought
+            </label>
+            <div class="grid grid-cols-2 gap-2 mb-2" id="tx-cat-pills">
+              <button type="button" data-txcat="Groceries" class="tx-cat-pill py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 text-left">Groceries</button>
+              <button type="button" data-txcat="Data & Airtime" class="tx-cat-pill py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 text-left">Data &amp; Airtime</button>
+              <button type="button" data-txcat="Consumables" class="tx-cat-pill py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 text-left">Consumables</button>
+              <button type="button" data-txcat="Beverages" class="tx-cat-pill py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 text-left">Beverages</button>
+            </div>
+            <input id="tx_category" type="text" required value="Groceries" placeholder="Or type another category..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-teal outline-none text-sm text-slate-900" />
+          </div>
+
+          <button type="submit" id="tx-submit-btn"
+            class="w-full bg-brand-teal hover:bg-brand-tealDark text-white font-display font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base">
+            <i class="fa-solid fa-check-circle"></i> Record Transaction
+          </button>
+        </form>
+      </div>
+
+      <!-- CONTAINER 3.2: REGISTER USER AT TILL -->
+      <div id="container-reg" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div>
+          <h2 class="font-display font-bold text-lg text-slate-900">Quick Shopper Sign-Up</h2>
+          <p class="text-xs text-slate-500">
+            Creates card number, auto-fills it into Transaction, and jumps right back so you can ring up their discounted item.
+          </p>
+        </div>
+
+        <form id="till-reg-form" class="space-y-3.5">
+          <div>
+            <label for="till_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Shopper Name</label>
+            <input id="till_name" type="text" required placeholder="e.g. Ayanda Mkhize"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-teal outline-none text-sm" />
+          </div>
+          <div>
+            <label for="till_whatsapp" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Shopper WhatsApp</label>
+            <input id="till_whatsapp" type="tel" required placeholder="e.g. 078 123 4567"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-teal outline-none text-sm" />
+          </div>
+          <label class="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            <input id="till_terms" type="checkbox" required checked class="mt-0.5 rounded text-brand-teal" />
+            <span>Shopper acknowledges eKard Savings (by Beyondscore) tracking &amp; anonymised partner insights.</span>
+          </label>
+          <button type="submit" id="till-reg-btn"
+            class="w-full bg-brand-teal hover:bg-brand-tealDark text-white font-semibold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-id-card"></i> Issue Card &amp; Go to Transaction
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // Replace with your Supabase Project URL and Publishable/Anon Key
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let activeShop = null;
+    let lookupTimer = null;
+
+    const shopAuthSection = document.getElementById('shop-auth-section');
+    const merchantTerminal = document.getElementById('merchant-terminal');
+    const shopCodePill = document.getElementById('shop-code-pill');
+    const switchShopBtn = document.getElementById('switch-shop-btn');
+    const terminalToast = document.getElementById('terminal-toast');
+
+    const modeBtnTx = document.getElementById('mode-btn-tx');
+    const modeBtnReg = document.getElementById('mode-btn-reg');
+    const containerTx = document.getElementById('container-tx');
+    const containerReg = document.getElementById('container-reg');
+
+    const txCardInput = document.getElementById('tx_card_code');
+    const txCatInput = document.getElementById('tx_category');
+    const shopCatInput = document.getElementById('shop_category');
+    const lookupBox = document.getElementById('card-lookup-box');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedShop = localStorage.getItem('ekard_active_shop');
+      if (savedShop) {
+        try {
+          activeShop = JSON.parse(savedShop);
+          openTerminal(activeShop);
+        } catch (_) {
+          localStorage.removeItem('ekard_active_shop');
+        }
+      }
+    });
+
+    switchShopBtn.addEventListener('click', () => {
+      localStorage.removeItem('ekard_active_shop');
+      activeShop = null;
+      merchantTerminal.classList.add('hidden');
+      shopCodePill.classList.add('hidden');
+      switchShopBtn.classList.add('hidden');
+      shopAuthSection.classList.remove('hidden');
+    });
+
+    // Quick category chips on shop setup (still lets merchant type any custom category)
+    document.querySelectorAll('.shop-cat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        shopCatInput.value = chip.dataset.cat;
+        document.querySelectorAll('.shop-cat-chip').forEach(c => c.classList.remove('bg-brand-teal', 'text-white'));
+        chip.classList.add('bg-brand-teal', 'text-white');
+      });
+    });
+
+    // Quick transaction category pills (still lets cashier type custom category)
+    document.querySelectorAll('.tx-cat-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        txCatInput.value = pill.dataset.txcat;
+        document.querySelectorAll('.tx-cat-pill').forEach(p => {
+          p.className = 'tx-cat-pill py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 text-left';
+        });
+        pill.className = 'tx-cat-pill py-2 px-3 rounded-xl border-2 border-brand-teal bg-brand-tealLight text-xs font-bold text-brand-tealDark text-left';
+      });
+    });
+
+    // Mode toggle between Transaction and Register User
+    function setTerminalMode(mode) {
+      if (mode === 'tx') {
+        containerTx.classList.remove('hidden');
+        containerReg.classList.add('hidden');
+        modeBtnTx.className = 'py-2.5 px-2 rounded-xl text-xs font-bold bg-brand-teal text-white shadow-sm flex items-center justify-center gap-1.5';
+        modeBtnReg.className = 'py-2.5 px-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white/60 flex items-center justify-center gap-1.5';
+      } else {
+        containerReg.classList.remove('hidden');
+        containerTx.classList.add('hidden');
+        modeBtnReg.className = 'py-2.5 px-2 rounded-xl text-xs font-bold bg-brand-teal text-white shadow-sm flex items-center justify-center gap-1.5';
+        modeBtnTx.className = 'py-2.5 px-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white/60 flex items-center justify-center gap-1.5';
+      }
+    }
+
+    modeBtnTx.addEventListener('click', () => setTerminalMode('tx'));
+    modeBtnReg.addEventListener('click', () => setTerminalMode('reg'));
+
+    function showToast(msg, type = 'success') {
+      terminalToast.textContent = msg;
+      terminalToast.className = type === 'success'
+        ? 'rounded-xl px-4 py-3 text-xs font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'rounded-xl px-4 py-3 text-xs font-semibold border bg-rose-50 text-rose-800 border-rose-200';
+      terminalToast.classList.remove('hidden');
+    }
+
+    // Shop Registration / Sign-In
+    document.getElementById('shop-reg-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('shop-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Setting Up Shop...`;
+
+      try {
+        const { data, error } = await sbClient.rpc('register_or_login_shop', {
+          p_name: document.getElementById('shop_name').value.trim(),
+          p_suburb: document.getElementById('suburb_name').value.trim(),
+          p_category: shopCatInput.value.trim(),
+          p_owner_name: document.getElementById('owner_name').value.trim(),
+          p_whatsapp: document.getElementById('shop_whatsapp').value.trim(),
+          p_address: document.getElementById('shop_address').value.trim(),
+          p_pin: document.getElementById('shop_pin').value.trim()
+        });
+
+        if (error) {
+          alert(error.message);
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-store"></i> Activate Shop Terminal`;
+          return;
+        }
+
+        const shop = Array.isArray(data) ? data[0] : data;
+        activeShop = shop;
+        localStorage.setItem('ekard_active_shop', JSON.stringify(shop));
+        openTerminal(shop);
+      } catch (err) {
+        console.error(err);
+        alert('Connection error. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-store"></i> Activate Shop Terminal`;
+      }
+    });
+
+    function openTerminal(shop) {
+      shopAuthSection.classList.add('hidden');
+      merchantTerminal.classList.remove('hidden');
+      shopCodePill.textContent = shop.shop_code;
+      shopCodePill.classList.remove('hidden');
+      switchShopBtn.classList.remove('hidden');
+
+      document.getElementById('active-shop-code').textContent = shop.shop_code;
+      document.getElementById('active-shop-name').textContent = shop.name;
+      document.getElementById('active-shop-meta').textContent = `${shop.category} • ${shop.suburb_code}`;
+      document.getElementById('tx-shop-label').textContent = shop.shop_code;
+      setTerminalMode('tx');
+    }
+
+    // Live Card Lookup as Cashier Types Card Code (shows redeemable balance/perks immediately)
+    async function runCardLookup(rawVal) {
+      const cleaned = rawVal.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cleaned.length < 2) {
+        lookupBox.classList.add('hidden');
+        return;
+      }
+
+      const { data, error } = await sbClient.rpc('lookup_shopper_at_till', { p_card_code: cleaned });
+      if (error || !data || data.length === 0) {
+        lookupBox.className = 'mt-2 p-3 rounded-xl border text-xs bg-slate-50 border-slate-200 text-slate-500';
+        lookupBox.textContent = `Card "${cleaned}" not found yet.`;
+        lookupBox.classList.remove('hidden');
+        return;
+      }
+
+      const info = data[0];
+      if (info.status === 'blocked') {
+        lookupBox.className = 'mt-2 p-3 rounded-xl border text-xs bg-rose-50 border-rose-200 text-rose-800 font-semibold';
+        lookupBox.textContent = `${info.card_code} (${info.full_name}) is BLOCKED.`;
+        lookupBox.classList.remove('hidden');
+        return;
+      }
+
+      if (info.has_redeemable) {
+        lookupBox.className = 'mt-2 p-3 rounded-xl border text-xs bg-amber-50 border-amber-300 text-amber-950 font-semibold';
+        lookupBox.innerHTML = `<i class="fa-solid fa-star text-amber-500 mr-1"></i> ${info.card_code} (${info.full_name}) — ${info.redeemable_note}`;
+        lookupBox.classList.remove('hidden');
+      } else {
+        lookupBox.className = 'mt-2 p-3 rounded-xl border text-xs bg-emerald-50 border-emerald-200 text-emerald-900';
+        lookupBox.textContent = `${info.card_code} (${info.full_name}) • ${info.visit_count} visits • R${Number(info.total_spend).toFixed(0)} spent`;
+        lookupBox.classList.remove('hidden');
+      }
+    }
+
+    txCardInput.addEventListener('input', () => {
+      txCardInput.value = txCardInput.value.toUpperCase();
+      clearTimeout(lookupTimer);
+      lookupTimer = setTimeout(() => runCardLookup(txCardInput.value), 200);
+    });
+
+    // Record Transaction
+    document.getElementById('tx-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeShop) return;
+
+      const btn = document.getElementById('tx-submit-btn');
+      const cardCode = txCardInput.value.trim().toUpperCase();
+      const amount = parseFloat(document.getElementById('tx_amount').value);
+      const category = txCatInput.value.trim();
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Saving...`;
+
+      try {
+        const { error } = await sbClient.rpc('record_merchant_transaction', {
+          p_shop_code: activeShop.shop_code,
+          p_card_code: cardCode,
+          p_amount: amount,
+          p_category: category
+        });
+
+        if (error) {
+          showToast(error.message, 'error');
+        } else {
+          showToast(`Recorded R${amount.toFixed(2)} (${category}) on ${cardCode} at ${activeShop.shop_code}.`, 'success');
+          txCardInput.value = '';
+          document.getElementById('tx_amount').value = '';
+          lookupBox.classList.add('hidden');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Network error recording transaction.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Record Transaction`;
+      }
+    });
+
+    // Register User at Till -> Auto-fill card code & switch back to Transaction
+    document.getElementById('till-reg-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('till-reg-btn');
+      const nameVal = document.getElementById('till_name').value.trim();
+      const phoneVal = document.getElementById('till_whatsapp').value.trim();
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Creating...`;
+
+      try {
+        const { data, error } = await sbClient.rpc('register_or_login_shopper', {
+          p_full_name: nameVal,
+          p_whatsapp: phoneVal
+        });
+
+        if (error) {
+          showToast(error.message, 'error');
+        } else {
+          const shopper = Array.isArray(data) ? data[0] : data;
+          const createdCode = shopper.card_code;
+
+          document.getElementById('till_name').value = '';
+          document.getElementById('till_whatsapp').value = '';
+
+          // Auto-fill into Transaction tab and slide/switch straight to it
+          txCardInput.value = createdCode;
+          setTerminalMode('tx');
+          showToast(`Shopper: ${createdCode} created`, 'success');
+          await runCardLookup(createdCode);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not register shopper right now.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-id-card"></i> Issue Card &amp; Go to Transaction`;
+      }
+    });
+  </script>
+</body>
+</html>
